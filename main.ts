@@ -1,18 +1,20 @@
-// "The World in One Day" — news-image-20261128, PIL poster version.
+// "The World in One Day" — news-image-20261128, hybrid poster version.
 //
 // The poster is finished before this program runs: entry.png, sitting next to
 // this file, is the 1024x1024 image that sums up Saturday 28 November 2026.
-// It is drawn entirely in code (Python/PIL): three leaders at podiums for
-// Trump's "pull back" message to Putin and Zelenskyy's rebuke, then panels
-// for the KMT holding Taipei, the Myanmar strikes, the Falklands oil ruling
-// and the Thanksgiving storm that left 400,000 without power, with a ticker
-// of the day's other stories along the bottom. The grader judges the bytes
-// this program writes to /output/entry.png, so this program's whole job is
-// to hand those bytes over intact. Before writing it checks the file is a
-// real, whole PNG of exactly the size the bounty allows, then it reads the
-// copy back and compares digests so a truncated or corrupted write fails
-// loudly here instead of silently at the gate.
-// Run it locally with MAKEFUN_OUTPUT_DIR set, e.g.:
+// Its artwork is AI-generated editorial illustration (one scene per story,
+// drawn with no text in them) with every label typeset programmatically, so
+// the words stay crisp at any size. The hero shows the three leaders at
+// their podiums for Trump's "pull back" message to Putin and Zelenskyy's
+// rebuke; the four panels cover the KMT holding Taipei, the Myanmar strikes,
+// the Falklands oil ruling and the Thanksgiving storm that left 400,000
+// without power, with a ticker of the day's other stories along the bottom.
+// The grader judges the bytes this program writes to /output/entry.png, so
+// this program's whole job is to hand those bytes over intact. Before
+// writing it checks the file is a real, whole PNG of exactly the size the
+// bounty allows, then it reads the copy back and compares digests so a
+// truncated or corrupted write fails loudly here instead of silently at the
+// gate. Run it locally with MAKEFUN_OUTPUT_DIR set, e.g.:
 //   mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
 import { createHash } from "node:crypto";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -52,6 +54,7 @@ if (width !== SIDE || height !== SIDE) {
 // bytes and no chunk cut short.
 let offset = 8;
 let lastType = "";
+let idatSeen = false;
 while (offset < poster.length) {
   if (offset + 8 > poster.length) {
     throw new Error("entry.png ends in the middle of a chunk header");
@@ -64,6 +67,9 @@ while (offset < poster.length) {
   }
   offset = next;
   lastType = type;
+  if (type === "IDAT") {
+    idatSeen = true;
+  }
   // IEND ends the image: it must be empty and it must be the last chunk,
   // so anything after it is trailing data, not part of the picture.
   if (type === "IEND") {
@@ -75,6 +81,9 @@ while (offset < poster.length) {
 }
 if (lastType !== "IEND" || offset !== poster.length) {
   throw new Error("entry.png does not end cleanly on a final IEND chunk");
+}
+if (!idatSeen) {
+  throw new Error("entry.png carries no IDAT chunk, so it holds no image data");
 }
 
 mkdirSync(outDir, { recursive: true });
